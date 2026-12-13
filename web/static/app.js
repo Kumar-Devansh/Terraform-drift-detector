@@ -1,5 +1,6 @@
 const API = '/api/v1';
 const RECENT_SCAN_PREVIEW_COUNT = 2;
+const THEME_STORAGE_KEY = 'driftctl-theme';
 let currentFindings = [];
 let scanInProgress = false;
 let activeScanWorkspaceId = '';
@@ -7,6 +8,36 @@ let scanSuccessWorkspaceId = '';
 let workspaceNames = new Map();
 let showAllScans = false;
 let workspacePendingDelete = null;
+
+function getInitialTheme() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+  } catch (_) { /* Continue with the system preference when storage is unavailable. */ }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+let currentTheme = getInitialTheme();
+
+function setTheme(theme, persist = true) {
+  currentTheme = theme;
+  document.documentElement.dataset.theme = theme;
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
+  const button = document.getElementById('theme-toggle');
+  const label = document.getElementById('theme-toggle-label');
+  button.setAttribute('aria-label', `Switch to ${nextTheme} mode`);
+  button.title = `Switch to ${nextTheme} mode`;
+  label.textContent = `${nextTheme[0].toUpperCase()}${nextTheme.slice(1)} mode`;
+  if (persist) {
+    try { localStorage.setItem(THEME_STORAGE_KEY, theme); }
+    catch (_) { /* Theme switching remains available without browser storage. */ }
+  }
+}
+
+setTheme(currentTheme, false);
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+});
 
 function getHideCommonPreference() {
   try { return localStorage.getItem('driftctl-hide-common') !== 'false'; }
@@ -55,7 +86,7 @@ function setContainerMessage(container, message, type = 'empty') {
 async function loadWorkspaces() {
   const container = document.getElementById('workspaces');
   try {
-    const workspaces = await fetchJSON(`${API}/workspaces`);
+    const workspaces = (await fetchJSON(`${API}/workspaces`)) || [];
     workspaceNames = new Map(workspaces.map(workspace => [workspace.id, workspace.name]));
     container.innerHTML = '';
     if (!workspaces.length) {
@@ -228,7 +259,7 @@ async function loadScans() {
   const container = document.getElementById('scans');
   const controls = document.getElementById('scan-history-controls');
   try {
-    const scans = await fetchJSON(`${API}/scans?limit=20`);
+    const scans = (await fetchJSON(`${API}/scans?limit=20`)) || [];
     renderDashboardSummary(scans[0]);
     container.innerHTML = '';
     controls.innerHTML = '';
@@ -295,7 +326,7 @@ function renderDashboardSummary(scan) {
     ['Critical', count('critical'), 'stat-red', '!'],
     ['Warnings', count('warning'), 'stat-amber', '△'],
     ['Info', count('info'), 'stat-slate', 'i'],
-    ['Last scan', formatTime(scan?.completed_at || scan?.started_at), 'stat-slate', '◷'],
+    ['Scan status', scan?.status || 'No scans', scan?.status === 'failed' ? 'stat-red' : scan?.status === 'running' ? 'stat-blue' : 'stat-green', '◷'],
   ];
   stats.forEach(([label, value, tone, icon], index) => {
     container.append(el('div', { className: `stat-card ${tone}`, style: `--card-order:${index}` }, [
@@ -303,7 +334,7 @@ function renderDashboardSummary(scan) {
         el('span', { className: 'stat-label', text: label }),
         el('span', { className: 'stat-icon', text: icon, 'aria-hidden': 'true' }),
       ]),
-      el('div', { className: label === 'Last scan' ? 'stat-value stat-time' : 'stat-value', text: String(value) }),
+      el('div', { className: label === 'Last scan' ? 'stat-value stat-time' : label === 'Scan status' ? 'stat-value stat-status' : 'stat-value', text: String(value) }),
     ]));
   });
 }

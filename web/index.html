@@ -3,20 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Driftctl — Terraform Drift Detection</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/style.css?v=20261203-1">
 </head>
 <body>
+  <canvas id="bg-3d" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#overview">Skip to content</a>
   <header class="app-header">
     <a class="brand" href="#overview" aria-label="Driftctl home">
       <span class="brand-mark" aria-hidden="true">D</span>
-      <span class="brand-copy"><strong>driftctl</strong><small>INFRASTRUCTURE MONITOR</small></span>
+      <span class="brand-copy"><strong>driftctl</strong><small>Infrastructure monitor</small></span>
     </a>
     <nav class="main-nav" aria-label="Main navigation">
       <a class="nav-link active" href="#overview">Overview</a>
       <a class="nav-link" href="#workspaces-panel">Workspaces</a>
       <a class="nav-link" href="#history-panel">Scan history</a>
     </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+      <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z"></path></svg>
+      <span id="theme-toggle-label">Dark mode</span>
+    </button>
     <div class="header-context"><span class="readonly-dot" aria-hidden="true"></span><span>Read-only monitoring</span></div>
   </header>
 
@@ -24,13 +35,13 @@
 
   <dialog id="workspace-delete-modal" class="confirm-modal" aria-labelledby="workspace-delete-title" aria-describedby="workspace-delete-warning">
     <form method="dialog" class="confirm-modal-card" id="workspace-delete-form">
-      <p class="eyebrow">WORKSPACE SETTINGS</p>
+      <p class="eyebrow">Workspace settings</p>
       <h2 id="workspace-delete-title">Delete workspace?</h2>
       <p class="confirm-modal-workspace" id="workspace-delete-name"></p>
       <p class="confirm-modal-warning" id="workspace-delete-warning">Deleting this workspace will remove its configuration, schedule, and associated scan history. This does not change any AWS resources.</p>
       <div class="confirm-modal-actions">
         <button class="secondary-button" type="button" id="workspace-delete-cancel">Cancel</button>
-        <button class="danger-button" type="submit" id="workspace-delete-confirm">Delete Workspace</button>
+        <button class="danger-button" type="submit" id="workspace-delete-confirm">Delete workspace</button>
       </div>
     </form>
   </dialog>
@@ -38,17 +49,17 @@
   <main>
     <section class="page-intro" id="overview" aria-labelledby="overview-title">
       <div>
-        <p class="eyebrow">CLOUD INFRASTRUCTURE / OVERVIEW</p>
+        <p class="eyebrow">Overview</p>
         <h1 id="overview-title">Infrastructure posture</h1>
-        <p class="intro-copy">A clear view of Terraform state drift across your monitored workspaces.</p>
+        <p class="intro-copy">See where your AWS resources have drifted from Terraform state, across every monitored workspace.</p>
       </div>
       <div class="intro-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </section>
 
     <section class="summary-section" aria-labelledby="summary-title">
       <div class="section-heading">
-        <div><p class="eyebrow">AT A GLANCE</p><h2 id="summary-title">Latest scan</h2></div>
-        <span class="section-note">Summary updates with the most recent scan</span>
+        <div><h2 id="summary-title">Latest scan</h2></div>
+        <span class="section-note">Updates after each scan</span>
       </div>
       <div id="dashboard-summary" class="summary-grid dashboard-summary" aria-live="polite">
         <div class="loading-state"><span class="spinner" aria-hidden="true"></span>Loading dashboard summary…</div>
@@ -63,7 +74,7 @@
     <div class="overview-grid">
       <section class="panel workspace-panel" id="workspaces-panel">
         <div class="section-heading">
-          <div><p class="eyebrow">SCAN TARGETS</p><h2>Workspaces</h2></div>
+          <div><h2>Workspaces</h2></div>
           <span class="section-count" aria-label="Configured workspaces">AWS</span>
         </div>
         <div id="workspaces" class="card-list">
@@ -73,7 +84,7 @@
 
       <section class="panel history-panel" id="history-panel">
         <div class="section-heading">
-          <div><p class="eyebrow">ACTIVITY</p><h2>Recent scans</h2></div>
+          <div><h2>Recent scans</h2></div>
           <span class="section-note">Latest 20 runs</span>
         </div>
         <div id="scans" class="table-wrap">
@@ -85,10 +96,7 @@
 
     <section class="panel" id="report-panel" hidden>
       <div class="report-heading">
-        <div>
-          <p class="eyebrow">SCAN REPORT</p>
-          <h2>Drift findings</h2>
-        </div>
+        <div><h2>Drift findings</h2></div>
         <span id="report-scan-id" class="scan-id"></span>
       </div>
       <div id="summary" class="summary-grid"></div>
@@ -114,8 +122,8 @@
           <input id="hide-common-resources" type="checkbox">
           <span class="toggle-track" aria-hidden="true"><span></span></span>
           <span class="toggle-copy">
-            <strong>Hide Common Infrastructure Resources</strong>
-            <small>Hide default or unnamed VPCs and subnets, default security groups, and old EKS infrastructure.</small>
+            <strong>Hide common infrastructure resources</strong>
+            <small>Hides default or unnamed VPCs and subnets, default security groups, and old EKS infrastructure.</small>
           </span>
         </label>
         <p id="findings-count" class="findings-count" aria-live="polite"></p>
@@ -124,6 +132,7 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=20261110-1"></script>
+  <script src="/static/app.js?v=20261202-5"></script>
+  <script type="module" src="/static/js/background3d.js?v=20261203-1"></script>
 </body>
 </html>
